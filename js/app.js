@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var C = HuchaCore, CH = HuchaCharts;
-  var VERSION = '1.18.6';
+  var VERSION = '1.19.0';
   var MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
   var DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   var TIPOS_CUENTA = { diario: 'Día a día', efectivo: 'Día a día', pocket: 'Día a día', ahorro: 'Ahorro e inversión', inversion: 'Ahorro e inversión', pension: 'Ahorro e inversión', credito: 'Tarjetas de crédito' };
@@ -1013,7 +1013,7 @@
       nota: f.nota.trim(), miParte: f.tipo === 'gasto' && f.compartido ? C.r2(C.num(f.miParte)) : '',
       nomina: f.tipo === 'ingreso' && f.nomina, reembolso: f.tipo === 'ingreso' && !f.nomina && !salda && f.reembolso,
       vinculado: orig.vinculado && f.tipo === orig.tipo && !salda ? orig.vinculado : '',
-      pagaDeuda: salda, origen: orig.origen || 'manual', act: Date.now()
+      pagaDeuda: salda, origen: orig.origen || 'manual', act: orig.act || Date.now() // al editar se conserva el momento original
     };
     if (esPrestamo) { mov.sub = PRESTAMO; if (!mov.nota) mov.nota = 'Préstamo de ' + salda; }
     var ops = [{ op: 'mov', mov: mov }];

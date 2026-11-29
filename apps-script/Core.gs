@@ -115,7 +115,7 @@ var HuchaCore = (function () {
       out.push({ inicio: n.fecha, nomina: n });
     });
     for (var i = 0; i < out.length; i++) {
-      if (i < out.length - 1) { out[i].fin = addDays(out[i + 1].inicio, -1); out[i].estimado = false; }
+      if (i < out.length - 1) { out[i].fin = addDays(out[i + 1].inicio, -1); out[i].estimado = false; out[i].sig = out[i + 1].nomina; }
       else {
         var fin = addDays(addMonths(out[i].inicio, 1), -1);
         if (fin < hoy) fin = hoy;
@@ -123,6 +123,19 @@ var HuchaCore = (function () {
       }
     }
     return out;
+  }
+
+  /**
+   * ¿El movimiento pertenece al ciclo? Se reparte por fecha, salvo el día de cobro:
+   * lo apuntado ese día ANTES de registrar la nómina es del ciclo anterior.
+   */
+  function enCicloMov(m, c) {
+    var act = +m.act || 0;
+    var trasInicio = m.fecha > c.inicio || (m.fecha === c.inicio && (!c.nomina || m.id === c.nomina.id || act >= (+c.nomina.act || 0)));
+    if (!trasInicio) return false;
+    if (m.fecha <= c.fin) return true;
+    // Día de cobro del ciclo siguiente: lo apuntado antes de esa nómina sigue siendo de este ciclo
+    return !!(c.sig && m.fecha === c.sig.fecha && m.id !== c.sig.id && act < (+c.sig.act || 0));
   }
 
   function cicloDe(state, fecha, hoy) {
@@ -190,7 +203,7 @@ var HuchaCore = (function () {
     (state.cuentas || []).forEach(function (c) { tipos[c.id] = c.tipo; });
 
     var fijosPagados = 0, fijosPendientes = 0, pension = 0, porCat = {}, total = 0, lineasFijos = [];
-    var enCiclo = (state.movimientos || []).filter(function (m) { return m.fecha >= ciclo.inicio && m.fecha <= ciclo.fin; });
+    var enCiclo = (state.movimientos || []).filter(function (m) { return enCicloMov(m, ciclo); });
 
     // Otros ingresos del ciclo (ventas, trabajos puntuales…): cuentan como la nómina.
     var extras = 0, lineasExtras = [], desdeExtras = extrasDesde(state);
@@ -659,7 +672,7 @@ var HuchaCore = (function () {
       var ing = 0, nom = 0, intereses = 0, gas = 0, porCat = {}, porSub = {};
       function sumaSub(cat, sub, v) { var c2 = porSub[cat] = porSub[cat] || {}; c2[sub || ''] = (c2[sub || ''] || 0) + v; }
       (state.movimientos || []).forEach(function (m) {
-        if (m.fecha < c.inicio || m.fecha > c.fin) return;
+        if (!enCicloMov(m, c)) return;
         if (m.tipo === 'ingreso') {
           if (m.vinculado || m.pagaDeuda) return;
           if (m.reembolso) { gas -= num(m.importe); porCat[m.cat] = (porCat[m.cat] || 0) - num(m.importe); sumaSub(m.cat, m.sub, -num(m.importe)); return; }
@@ -693,7 +706,8 @@ var HuchaCore = (function () {
     var dias = {}, n = diffDays(ciclo.inicio, ciclo.fin) + 1;
     for (var i = 0; i < n; i++) dias[addDays(ciclo.inicio, i)] = 0;
     (state.movimientos || []).forEach(function (m) {
-      if (dias[m.fecha] === undefined) return;
+      if (!enCicloMov(m, ciclo)) return;
+      if (dias[m.fecha] === undefined) m = Object.assign({}, m, { fecha: ciclo.fin }); // gasto del día de cobro, antes de la nómina
       if (m.origen === 'redondeo' && m.tipo === 'transferencia') { dias[m.fecha] += num(m.importe); return; }
       if (!esVariable(m)) return;
       if (m.tipo === 'gasto') dias[m.fecha] += parteMia(m);
@@ -787,7 +801,7 @@ var HuchaCore = (function () {
     r2: r2, num: num, fmt: fmt, uid: uid, redondeo: redondeo, interesDiario: interesDiario,
     saldos: saldos, patrimonio: patrimonio, ciclos: ciclos, cicloDe: cicloDe, ocurrencias: ocurrencias,
     presupuesto: presupuesto, alertas: alertas, pendientesCobro: pendientesCobro, propuestaNomina: propuestaNomina,
-    gastoPorDia: gastoPorDia, repartoCiclos: repartoCiclos, fijosAnteriores: fijosAnteriores, REDONDEOS: REDONDEOS, ahorroReal: ahorroReal, deudas: deudas, totalMeDeben: totalMeDeben, personasConocidas: personasConocidas, clavePersona: clavePersona, SIN_ASIGNAR: SIN_ASIGNAR,
+    enCicloMov: enCicloMov, gastoPorDia: gastoPorDia, repartoCiclos: repartoCiclos, fijosAnteriores: fijosAnteriores, REDONDEOS: REDONDEOS, ahorroReal: ahorroReal, deudas: deudas, totalMeDeben: totalMeDeben, personasConocidas: personasConocidas, clavePersona: clavePersona, SIN_ASIGNAR: SIN_ASIGNAR,
     procesarAutomaticos: procesarAutomaticos, aplicarOps: aplicarOps, estadisticas: estadisticas,
     categoriasBase: categoriasBase, estadoEjemplo: estadoEjemplo, parteMia: parteMia
   };
