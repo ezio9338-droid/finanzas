@@ -605,7 +605,7 @@ var HuchaCore = (function () {
     var debes = r2(deudas(state).reduce(function (a, d) { return a + (d.pendiente < -0.004 ? -d.pendiente : 0); }, 0));
     return {
       cuenta: sob, saldo: r2(saldo), efectivo: efectivo, deuda: r2(deuda), deudaActual: r2(deudaActual), cargosTarjeta: cargosTarjeta, pendientes: r2(pendientes), queda: r2(queda),
-      debes: debes, ahorro: r2(saldo + efectivo - deuda - pendientes - queda - debes)
+      debes: debes, teDeben: totalMeDeben(state), ahorro: r2(saldo + efectivo - deuda - pendientes - queda - debes)
     };
   }
 

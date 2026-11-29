@@ -605,7 +605,7 @@ var HuchaCore = (function () {
     var debes = r2(deudas(state).reduce(function (a, d) { return a + (d.pendiente < -0.004 ? -d.pendiente : 0); }, 0));
     return {
       cuenta: sob, saldo: r2(saldo), efectivo: efectivo, deuda: r2(deuda), deudaActual: r2(deudaActual), cargosTarjeta: cargosTarjeta, pendientes: r2(pendientes), queda: r2(queda),
-      debes: debes, ahorro: r2(saldo + efectivo - deuda - pendientes - queda - debes)
+      debes: debes, teDeben: totalMeDeben(state), ahorro: r2(saldo + efectivo - deuda - pendientes - queda - debes)
     };
   }
 
@@ -704,7 +704,8 @@ var HuchaCore = (function () {
   function repartoCiclos(state, hoy) {
     return ciclos(state, hoy).map(function (c) {
       var p = presupuesto(state, c, c.fin < hoy ? c.fin : hoy);
-      return { inicio: c.inicio, fin: c.fin, actual: c.estimado, base: p.base, fijos: p.fijos, variables: p.gastado, ahorro: r2(p.base - p.fijos - p.gastado) };
+      var sinGastar = c.estimado ? Math.max(0, p.restante) : 0;
+      return { inicio: c.inicio, fin: c.fin, actual: c.estimado, base: p.base, fijos: p.fijos, variables: p.gastado, sinGastar: r2(sinGastar), ahorro: r2(p.base - p.fijos - p.gastado - sinGastar) };
     });
   }
 

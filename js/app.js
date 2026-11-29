@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var C = HuchaCore, CH = HuchaCharts;
-  var VERSION = '1.18.4';
+  var VERSION = '1.18.5';
   var MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
   var DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   var TIPOS_CUENTA = { diario: 'Día a día', efectivo: 'Día a día', pocket: 'Día a día', ahorro: 'Ahorro e inversión', inversion: 'Ahorro e inversión', pension: 'Ahorro e inversión', credito: 'Tarjetas de crédito' };
@@ -286,8 +286,10 @@
         (ar.debes ? '<li><span class="grow sec">− Lo que debes a otras personas</span><span class="amount num">−' + fmt(ar.debes) + '</span></li>' : '') +
         '<li><span class="grow sec">− Lo que te queda para gastar</span><span class="amount num">−' + fmt(ar.queda) + '</span></li>' +
         '<li><span class="grow"><b>= Ahorro</b> → Inversión ' + p.repartoInversion + ' % · Remunerada ' + (100 - p.repartoInversion) + ' %</span><span class="amount num">' + fmt(inv) + ' · ' + fmt(rem) + '</span></li>' +
+        (ar.teDeben ? '<li><span class="grow sec">+ Lo que te deben<div class="subline">cuando te paguen por Bizum o al banco</div></span><span class="amount pos num">+' + fmt(ar.teDeben) + '</span></li>' +
+          '<li><span class="grow"><b>= Si te pagan antes de cobrar</b></span><span class="amount num">' + fmt(aho + ar.teDeben) + '</span></li>' : '') +
         '</ul>' +
-        (!okObj && aho < obj - 5 ? '<p class="small" style="color:var(--warning);margin:6px 0 0">Te faltan ' + fmt(obj - aho) + ' para el objetivo. Suele ser un gasto sin apuntar o un pago del mes anterior (p. ej. la tarjeta) hecho con esta nómina.</p>' : '') +
+        (!okObj && aho < obj - 5 ? '<p class="small" style="color:var(--warning);margin:6px 0 0">Te faltan ' + fmt(obj - aho) + ' para el objetivo' + (ar.teDeben ? ' (' + fmt(Math.max(0, obj - aho - ar.teDeben)) + ' si te pagan lo que te deben)' : '') + '. Suele ser un gasto sin apuntar o un pago del mes anterior (p. ej. la tarjeta) hecho con esta nómina.</p>' : '') +
         '</details></div>';
     }
 
