@@ -1,7 +1,7 @@
 /* Hucha · service worker: la app funciona sin conexión */
-var CACHE = 'hucha-v35';
+var CACHE = 'hucha-v36';
 var ARCHIVOS = [
-  './', 'index.html', 'css/app.css?v=35', 'js/core.js?v=35', 'js/vault.js?v=35', 'js/icons.js?v=35', 'js/charts.js?v=35', 'js/app.js?v=35',
+  './', 'index.html', 'css/app.css?v=36', 'js/core.js?v=36', 'js/vault.js?v=36', 'js/icons.js?v=36', 'js/charts.js?v=36', 'js/app.js?v=36',
   'manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png'
 ];
 self.addEventListener('install', function (e) {

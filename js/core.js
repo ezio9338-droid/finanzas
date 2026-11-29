@@ -583,7 +583,7 @@ var HuchaCore = (function () {
     var cfg = state.config || {}, sob = cfg.cuentaSobrante, tarj = cfg.tarjetaSobrante;
     if (!sob) return null;
     var s = saldos(state), ciclo = p.ciclo;
-    var deudaActual = tarj ? Math.max(0, -(s[tarj] || 0)) : 0, deuda = deudaActual, pendientes = 0, cargosTarjeta = [];
+    var deudaActual = tarj ? Math.max(0, -(s[tarj] || 0)) : 0, deuda = deudaActual, pendientes = 0, cargosTarjeta = [], repone = 0;
     var registrados = {};
     (state.movimientos || []).forEach(function (m) { registrados[m.id] = true; });
     (state.fijos || []).forEach(function (f) {
@@ -591,6 +591,8 @@ var HuchaCore = (function () {
       ocurrencias(f, ciclo.inicio, ciclo.fin).forEach(function (d) {
         if (registrados['f-' + f.id + '-' + d]) return;
         var imp = num(f.importe);
+        // El traspaso de reposición (p. ej. pocket → cuenta diaria) que se apunta el día del cargo
+        if (f.financiaDesde && f.financiaDesde !== sob && !registrados['f-' + f.id + '-' + d + '-repone']) repone += imp;
         if (f.tipo === 'gasto' && f.cuenta === tarj) { deuda += imp; cargosTarjeta.push({ concepto: f.concepto, fecha: d, importe: imp }); }
         else if (f.tipo === 'gasto' && f.cuenta === sob) pendientes += imp;
         else if (f.tipo === 'ingreso' && f.cuenta === sob) pendientes -= imp;
@@ -605,7 +607,7 @@ var HuchaCore = (function () {
     var debes = r2(deudas(state).reduce(function (a, d) { return a + (d.pendiente < -0.004 ? -d.pendiente : 0); }, 0));
     return {
       cuenta: sob, saldo: r2(saldo), efectivo: efectivo, deuda: r2(deuda), deudaActual: r2(deudaActual), cargosTarjeta: cargosTarjeta, pendientes: r2(pendientes), queda: r2(queda),
-      debes: debes, teDeben: totalMeDeben(state), ahorro: r2(saldo + efectivo - deuda - pendientes - queda - debes)
+      debes: debes, teDeben: totalMeDeben(state), repone: r2(repone), ahorro: r2(saldo + efectivo + repone - deuda - pendientes - queda - debes)
     };
   }
 

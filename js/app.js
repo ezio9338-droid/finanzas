@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var C = HuchaCore, CH = HuchaCharts;
-  var VERSION = '1.18.5';
+  var VERSION = '1.18.6';
   var MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
   var DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   var TIPOS_CUENTA = { diario: 'Día a día', efectivo: 'Día a día', pocket: 'Día a día', ahorro: 'Ahorro e inversión', inversion: 'Ahorro e inversión', pension: 'Ahorro e inversión', credito: 'Tarjetas de crédito' };
@@ -278,6 +278,7 @@
         '<ul class="list small">' +
         '<li><span class="grow sec">' + esc(nombreCuenta(ar.cuenta)) + ' hoy</span><span class="amount num">' + fmt(ar.saldo) + '</span></li>' +
         (ar.efectivo ? '<li><span class="grow sec">' + (ar.efectivo > 0 ? '+ Efectivo que te ha entrado' : '− Efectivo gastado') + ' este ciclo</span><span class="amount num">' + (ar.efectivo > 0 ? '+' : '−') + fmt(Math.abs(ar.efectivo)) + '</span></li>' : '') +
+        (ar.repone ? '<li><span class="grow sec">+ Lo que repondrá ' + esc(nombreCuenta((V.fijos || []).filter(function (f) { return f.financiaDesde; }).map(function (f) { return f.financiaDesde; })[0])) + '<div class="subline">el día del cargo de la cuota</div></span><span class="amount num">+' + fmt(ar.repone) + '</span></li>' : '') +
         (ar.deuda ? '<li><span class="grow sec">− Tarjeta de crédito, se paga el día 1' +
           '<div class="subline">' + (ar.deudaActual ? 'debes ' + fmt(ar.deudaActual) : 'no debes nada aún') +
           (ar.cargosTarjeta.length ? ' + aún se cargarán ' + esc(ar.cargosTarjeta.map(function (c) { return c.concepto + ' ' + C.fmt(c.importe); }).join(', ')) : '') +
