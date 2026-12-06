@@ -283,6 +283,11 @@
           '<div class="subline">' + (ar.deudaActual ? 'debes ' + fmt(ar.deudaActual) : 'no debes nada aún') +
           (ar.cargosTarjeta.length ? ' + aún se cargarán ' + esc(ar.cargosTarjeta.map(function (c) { return c.concepto + ' ' + C.fmt(c.importe); }).join(', ')) : '') +
           '</div></span><span class="amount num">−' + fmt(ar.deuda) + '</span></li>' : '') +
+        (ar.otras.total ? ar.otras.lineas.map(function (l) {
+          return '<li><span class="grow sec">− ' + esc(l.nombre) + (ar.cuentaNomina ? ', se paga desde ' + esc(nombreCuenta(ar.cuentaNomina)) : '') +
+            '<div class="subline">debes ' + fmt(l.deuda) + '</div></span><span class="amount num">−' + fmt(l.deuda) + '</span></li>';
+        }).join('') +
+          (ar.otras.cubre ? '<li><span class="grow sec">+ Ya lo tienes en ' + esc(nombreCuenta(ar.cuentaNomina)) + '<div class="subline">saldo libre para pagar la tarjeta</div></span><span class="amount num">+' + fmt(ar.otras.cubre) + '</span></li>' : '') : '') +
         (ar.pendientes ? '<li><span class="grow sec">− Fijos que aún saldrán de ' + esc(nombreCuenta(ar.cuenta)) + '</span><span class="amount num">' + (ar.pendientes > 0 ? '−' : '+') + fmt(Math.abs(ar.pendientes)) + '</span></li>' : '') +
         (ar.debes ? '<li><span class="grow sec">− Lo que debes a otras personas</span><span class="amount num">−' + fmt(ar.debes) + '</span></li>' : '') +
         '<li><span class="grow sec">− Lo que te queda para gastar</span><span class="amount num">−' + fmt(ar.queda) + '</span></li>' +
@@ -1130,6 +1135,7 @@
       '<ul class="list small">' +
       '<li><span class="grow sec">' + sobN + ' antes de cobrar</span><span class="amount num">' + fmt(prop.enDiaria) + '</span></li>' +
       (prop.deudaTarjeta ? '<li><span class="grow sec">− Se queda para la ' + tarN + ' (se cobra el día 1)</span><span class="amount num">−' + fmt(prop.deudaTarjeta) + '</span></li>' : '') +
+      (prop.otrasTarjetas.neto ? '<li><span class="grow sec">− Para ' + esc(prop.otrasTarjetas.lineas.map(function (l) { return l.nombre; }).join(', ')) + '<div class="subline">se queda en ' + esc(nombreCuenta(nom.cuenta)) + ' para pagarla</div></span><span class="amount num">−' + fmt(prop.otrasTarjetas.neto) + '</span></li>' : '') +
       '<li><span class="grow"><b>= Sobrante para ahorrar</b></span><span class="amount num">' + fmt(prop.sobrante) + '</span></li>' +
       '</ul>' +
       '<p class="small sec">En ' + esc(nombreCuenta(nom.cuenta)) + ' se quedan ' + fmt(prop.reservado) + (prop.reservas.length ? ' (' + esc(prop.reservas.map(function (r) { return r.concepto + ' ' + C.fmt(r.importe); }).join(' + ')) + ', más los céntimos)' : '') + '. ' +
