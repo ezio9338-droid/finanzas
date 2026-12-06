@@ -404,20 +404,35 @@ var HuchaCore = (function () {
 
   // ---------- Otras tarjetas de crédito ----------
   /**
-   * Deuda de las tarjetas de crédito que no son la del sobrante (se pagan desde la cuenta de la nómina).
-   * `extra` suma cargos fijos que aún se les cargarán; `libre` es lo que ya hay en la cuenta de la nómina
-   * para pagarlas: solo se descuenta del ahorro lo que no cubre (neto).
+   * Compras con las tarjetas de crédito que no son la del sobrante (p. ej. la del banco de la nómina)
+   * que aún no se han pagado: se cobran enteras el mes siguiente desde la cuenta de la nómina.
+   * No cuenta la deuda que ya tenía la tarjeta al empezar (el aplazado, que se paga con su cuota fija):
+   * compras − devoluciones − pagos a la tarjeta que no son una cuota fija.
+   * `extra` suma cargos fijos que aún se le cargarán; `libre` es lo que hay en la cuenta de la nómina
+   * por encima de sus fijos: si es negativo, lo que falta también se descuenta del ahorro (neto).
    */
-  function deudaOtrasTarjetas(state, s, extra, libre) {
-    var tarj = (state.config || {}).tarjetaSobrante, lineas = [], total = 0;
-    (state.cuentas || []).forEach(function (c) {
-      if (c.tipo !== 'credito' || c.id === tarj || c.activa === false) return;
-      var d = r2(Math.max(0, -(s[c.id] || 0)) + ((extra && extra[c.id]) || 0));
-      if (d > 0.004) { total += d; lineas.push({ cuenta: c.id, nombre: c.nombre, deuda: d }); }
+  function deudaOtrasTarjetas(state, extra, libre) {
+    var tarj = (state.config || {}).tarjetaSobrante, cuentas = {}, fijos = {}, lineas = [], total = 0;
+    (state.cuentas || []).forEach(function (c) { if (c.tipo === 'credito' && c.id !== tarj && c.activa !== false) cuentas[c.id] = { c: c, d: 0 }; });
+    (state.fijos || []).forEach(function (f) { fijos[f.id] = f; });
+    (state.movimientos || []).forEach(function (m) {
+      var imp = num(m.importe), x;
+      if (m.tipo === 'gasto' && (x = cuentas[m.cuenta])) { if (!x.c.fechaInicial || m.fecha >= x.c.fechaInicial) x.d += imp; }
+      else if (m.tipo === 'ingreso' && (x = cuentas[m.cuenta])) x.d -= imp;
+      else if (m.tipo === 'transferencia' && (x = cuentas[m.destino])) {
+        var f = m.origen && m.origen.indexOf('fijo:') === 0 ? fijos[m.origen.slice(5)] : null;
+        if (!f || f.modo === 'liquidar') x.d -= imp;
+      }
+    });
+    Object.keys(cuentas).forEach(function (id) {
+      var d = r2(Math.max(0, cuentas[id].d) + ((extra && extra[id]) || 0));
+      if (d > 0.004) { total += d; lineas.push({ cuenta: id, nombre: cuentas[id].c.nombre, deuda: d }); }
     });
     total = r2(total);
-    var cubre = total > 0 ? r2(Math.min(total, Math.max(0, num(libre)))) : 0;
-    return { total: total, lineas: lineas, cubre: cubre, neto: r2(total - cubre) };
+    // Lo que sobra en la cuenta de la nómina pasa al ciclo siguiente: no paga estas compras.
+    // Si no llega para sus fijos, lo que falta sale también de este ciclo.
+    var falta = r2(Math.max(0, -num(libre)));
+    return { total: total, lineas: lineas, falta: falta, neto: r2(total + falta) };
   }
   function esCreditoId(state, id) { return (state.cuentas || []).some(function (c) { return c.id === id && c.tipo === 'credito'; }); }
 
@@ -434,7 +449,7 @@ var HuchaCore = (function () {
     var enDiaria = r2(s[sob] || 0);
     // Otras tarjetas (p. ej. la del banco de la nómina): su deuda sale de este ciclo, no del siguiente.
     var separada = nomina.cuenta && nomina.cuenta !== sob;
-    var otras = deudaOtrasTarjetas(state, s, null, separada ? r2((s[nomina.cuenta] || 0) - num(nomina.importe)) : 0);
+    var otras = deudaOtrasTarjetas(state, null, separada ? r2((s[nomina.cuenta] || 0) - num(nomina.importe)) : 0);
     var sobrante = r2(enDiaria - deudaTarjeta - otras.neto);
     var pct = num(cfg.repartoInversion) / 100;
     if (sobrante > 0) {
@@ -454,7 +469,7 @@ var HuchaCore = (function () {
     // El dinero para pagar esas tarjetas se queda en la cuenta de la nómina.
     if (separada && otras.total > 0) {
       reservar += otras.total;
-      otras.lineas.forEach(function (l) { reservas.push({ concepto: l.nombre, importe: l.deuda }); });
+      otras.lineas.forEach(function (l) { reservas.push({ concepto: 'compras ' + l.nombre, importe: l.deuda }); });
     }
     var enNomina = r2((s[nomina.cuenta] || 0));
     var aPasar = Math.floor(enNomina - reservar);
@@ -626,6 +641,16 @@ var HuchaCore = (function () {
     var deudaActual = tarj ? Math.max(0, -(s[tarj] || 0)) : 0, deuda = deudaActual, pendientes = 0, cargosTarjeta = [], repone = 0;
     var registrados = {}, nom = cfg.cuentaNomina, separada = nom && nom !== sob, pendNomina = 0, cargosOtras = {};
     (state.movimientos || []).forEach(function (m) { registrados[m.id] = true; });
+    // Fijos que aún saldrán de la cuenta de la nómina este ciclo (cuota del aplazado incluida).
+    if (separada) (state.fijos || []).forEach(function (f) {
+      if (f.modo === 'liquidar' || (f.cuenta !== nom && f.destino !== nom)) return;
+      ocurrencias(f, ciclo.inicio, ciclo.fin).forEach(function (d) {
+        if (registrados['f-' + f.id + '-' + d]) return;
+        var imp = num(f.importe);
+        if (f.cuenta === nom) pendNomina += f.tipo === 'ingreso' ? -imp : imp;
+        else if (f.tipo === 'transferencia') pendNomina -= imp;
+      });
+    });
     (state.fijos || []).forEach(function (f) {
       if (f.modo === 'liquidar' || (f.tipo === 'transferencia' && esCreditoId(state, f.destino))) return;
       ocurrencias(f, ciclo.inicio, ciclo.fin).forEach(function (d) {
@@ -638,17 +663,12 @@ var HuchaCore = (function () {
         else if (f.tipo === 'ingreso' && f.cuenta === sob) pendientes -= imp;
         else if (f.tipo === 'transferencia' && f.cuenta === sob) pendientes += imp;
         else if (f.tipo === 'gasto' && esCreditoId(state, f.cuenta)) cargosOtras[f.cuenta] = (cargosOtras[f.cuenta] || 0) + imp;
-        if (separada) {
-          if (f.cuenta === nom && f.tipo !== 'ingreso') pendNomina += imp;
-          else if (f.cuenta === nom && f.tipo === 'ingreso') pendNomina -= imp;
-          if (f.tipo === 'transferencia' && f.destino === nom) pendNomina -= imp;
-        }
       });
     });
     var queda = Math.max(0, p.restante);
     var saldo = s[sob] || 0;
-    // Otras tarjetas de crédito: se descuenta lo que no cubra ya el saldo de la cuenta de la nómina.
-    var otras = deudaOtrasTarjetas(state, s, cargosOtras, separada ? r2((s[nom] || 0) - pendNomina) : 0);
+    // Compras con otras tarjetas de crédito, y lo que falte en la cuenta de la nómina para sus fijos.
+    var otras = deudaOtrasTarjetas(state, cargosOtras, separada ? r2((s[nom] || 0) - pendNomina) : 0);
     // El metálico no entra en el reparto (no está en una cuenta).
     var efectivo = 0;
     // Lo que debes a otras personas (préstamos, pagos de más) no es tuyo: no se reparte.
