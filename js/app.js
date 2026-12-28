@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var C = HuchaCore, CH = HuchaCharts;
-  var VERSION = '1.20.0';
+  var VERSION = '1.21.0';
   var MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
   var DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   var TIPOS_CUENTA = { diario: 'Día a día', efectivo: 'Día a día', pocket: 'Día a día', ahorro: 'Ahorro e inversión', inversion: 'Ahorro e inversión', pension: 'Ahorro e inversión', credito: 'Tarjetas de crédito' };
@@ -744,7 +744,7 @@
     var editable = modo() === 'demo' || servidorVersion >= 2;
     var fijosOrd = (V.fijos || []).slice().sort(function (a, b) { return (a.activo === false) - (b.activo === false) || String(a.proxima).localeCompare(String(b.proxima)); });
     h += '<div class="card"><h2>Gastos fijos y automáticos' + (editable ? '<span class="right"><button class="btn small" data-act="fijo-nuevo">＋ Añadir</button></span>' : '') + '</h2><ul class="list">' + fijosOrd.map(function (f) {
-      var frec = f.frecuencia === 'dias' ? 'cada ' + f.cada + ' días' : 'día ' + f.dia + ' de cada mes';
+      var frec = f.frecuencia === 'dias' ? 'cada ' + f.cada + ' días' : f.frecuencia === 'anual' ? 'cada año' : 'día ' + f.dia + ' de cada mes';
       var rest = f.restantes !== '' && f.restantes != null ? ' · quedan ' + f.restantes : '';
       return '<li' + (editable ? ' class="tap" data-act="fijo" data-id="' + esc(f.id) + '"' : '') + ' style="' + (f.activo === false ? 'opacity:.55' : '') + '"><div class="grow"><div class="title">' + esc(f.concepto) + (f.activo === false ? ' <span class="muted">(pausado)</span>' : '') + '</div><div class="subline">' + frec + rest + ' · próximo ' + (f.proxima ? fCorta(f.proxima) : '—') + ' · ' + esc(nombreCuenta(f.cuenta)) + (f.destino ? ' → ' + esc(nombreCuenta(f.destino)) : '') + '</div></div><span class="amount ' + (f.tipo === 'ingreso' ? 'pos' : f.tipo === 'transferencia' ? 'tr' : '') + '">' + (f.modo === 'liquidar' ? 'saldo' : fmt(f.importe)) + '</span>' + (editable ? '<span class="muted">›</span>' : '') + '</li>';
     }).join('') + '</ul><p class="small muted">' + (editable ? 'Se apuntan solos el día que toca. Toca uno para editarlo, pausarlo o borrarlo.' : 'Para añadirlos o editarlos desde aquí, actualiza el Apps Script (ver README). Mientras, se editan en la hoja «Fijos».') + '</p></div>';
@@ -1206,9 +1206,11 @@
       }
       h += '<div class="small sec" style="margin-top:6px">Se repite</div><div class="seg" style="margin-top:4px">' +
         '<button data-g="frecuencia" data-v="mensual" class="' + (x.frecuencia === 'mensual' ? 'on' : '') + '">Cada mes</button>' +
-        '<button data-g="frecuencia" data-v="dias" class="' + (x.frecuencia === 'dias' ? 'on' : '') + '">Cada X días</button></div>';
+        '<button data-g="frecuencia" data-v="dias" class="' + (x.frecuencia === 'dias' ? 'on' : '') + '">Cada X días</button>' +
+        '<button data-g="frecuencia" data-v="anual" class="' + (x.frecuencia === 'anual' ? 'on' : '') + '">Cada año</button></div>';
       h += '<div class="inline">' + (x.frecuencia === 'mensual'
         ? campo('Día del mes', '<input class="input num" data-g="dia" inputmode="numeric" value="' + esc(x.dia) + '" placeholder="1-31">')
+        : x.frecuencia === 'anual' ? ''
         : campo('Cada (días)', '<input class="input num" data-g="cada" inputmode="numeric" value="' + esc(x.cada) + '" placeholder="28">')) +
         campo('Próximo cargo', '<input class="input" type="date" data-g="proxima" value="' + esc(x.proxima) + '">') + '</div>';
       h += campo('Pagos restantes', '<input class="input num" data-g="restantes" inputmode="numeric" value="' + esc(x.restantes) + '" placeholder="Vacío = sin fin">');

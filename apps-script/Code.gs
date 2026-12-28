@@ -308,7 +308,7 @@ function validarOps(ops) {
     if (op.op === 'fijo') {
       var f = op.fijo || {};
       if (['gasto', 'ingreso', 'transferencia'].indexOf(f.tipo) < 0) throw invalida();
-      if (['mensual', 'dias'].indexOf(f.frecuencia) < 0) throw invalida();
+      if (['mensual', 'dias', 'anual'].indexOf(f.frecuencia) < 0) throw invalida();
       var prox = vTexto(f.proxima, 10);
       if (!RE_FECHA.test(prox)) throw invalida();
       var concepto = vTexto(f.concepto, 80).trim();

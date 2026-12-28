@@ -7,7 +7,7 @@ App web (PWA) de finanzas personales para iPhone y PC. Usa Google Sheets como ba
 - **Redondeo automático** de la tarjeta de débito: hasta el euro siguiente × 5 (5 € si el importe es exacto).
 - **Ciclos de nómina a nómina**, con una barra de presupuesto mensual que marca el ritmo ideal de gasto.
 - **Presupuesto calculado a partir de tu objetivo de ahorro**: nómina − gastos fijos − ahorro = lo que puedes gastar.
-- **Gastos fijos automáticos**: mensuales, cada N días, con un número de pagos limitado y pago de la tarjeta de crédito.
+- **Gastos fijos automáticos**: mensuales, anuales, cada N días, con un número de pagos limitado y pago de la tarjeta de crédito.
 - **Intereses netos diarios** de la cuenta remunerada, a partir de la TAE y la retención.
 - **Gastos compartidos**: solo cuenta tu parte, y la lista "Me deben" se va saldando con los Bizum que recibes.
 - **Asistente de nómina**: reparte el sobrante entre inversión y remunerada (30/70) y te propone los traspasos.

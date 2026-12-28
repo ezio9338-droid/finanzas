@@ -147,6 +147,7 @@ var HuchaCore = (function () {
   // ---------- Gastos fijos ----------
   function siguienteFecha(f, fecha) {
     if (f.frecuencia === 'dias') return addDays(fecha, +f.cada || 28);
+    if (f.frecuencia === 'anual') return addMonths(fecha, 12);
     return nextMonthly(fecha, +f.dia || parseISO(fecha).getUTCDate());
   }
 
