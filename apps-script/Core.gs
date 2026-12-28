@@ -429,10 +429,10 @@ var HuchaCore = (function () {
       if (d > 0.004) { total += d; lineas.push({ cuenta: id, nombre: cuentas[id].c.nombre, deuda: d }); }
     });
     total = r2(total);
-    // Lo que sobra en la cuenta de la nómina pasa al ciclo siguiente: no paga estas compras.
-    // Si no llega para sus fijos, lo que falta sale también de este ciclo.
-    var falta = r2(Math.max(0, -num(libre)));
-    return { total: total, lineas: lineas, falta: falta, neto: r2(total + falta) };
+    // Lo que queda libre en la cuenta de la nómina (tras sus fijos del ciclo) es dinero de este ciclo:
+    // paga estas compras y lo que sobre se reparte. Si no llega para sus fijos, lo que falta se descuenta.
+    var lib = r2(num(libre));
+    return { total: total, lineas: lineas, libre: r2(Math.max(0, lib)), falta: r2(Math.max(0, -lib)), neto: r2(total - lib) };
   }
   function esCreditoId(state, id) { return (state.cuentas || []).some(function (c) { return c.id === id && c.tipo === 'credito'; }); }
 
@@ -652,12 +652,13 @@ var HuchaCore = (function () {
       });
     });
     (state.fijos || []).forEach(function (f) {
-      if (f.modo === 'liquidar' || (f.tipo === 'transferencia' && esCreditoId(state, f.destino))) return;
+      if (f.modo === 'liquidar') return;
       ocurrencias(f, ciclo.inicio, ciclo.fin).forEach(function (d) {
-        if (registrados['f-' + f.id + '-' + d]) return;
         var imp = num(f.importe);
-        // El traspaso de reposición (p. ej. pocket → cuenta diaria) que se apunta el día del cargo
+        // El traspaso de reposición (p. ej. pocket → cuenta diaria) que se apunta el día del cargo,
+        // también cuando el cargo es la cuota de una tarjeta (la cuota del aplazado).
         if (f.financiaDesde && f.financiaDesde !== sob && !registrados['f-' + f.id + '-' + d + '-repone']) repone += imp;
+        if (registrados['f-' + f.id + '-' + d] || (f.tipo === 'transferencia' && esCreditoId(state, f.destino))) return;
         if (f.tipo === 'gasto' && f.cuenta === tarj) { deuda += imp; cargosTarjeta.push({ concepto: f.concepto, fecha: d, importe: imp }); }
         else if (f.tipo === 'gasto' && f.cuenta === sob) pendientes += imp;
         else if (f.tipo === 'ingreso' && f.cuenta === sob) pendientes -= imp;
@@ -667,7 +668,7 @@ var HuchaCore = (function () {
     });
     var queda = Math.max(0, p.restante);
     var saldo = s[sob] || 0;
-    // Compras con otras tarjetas de crédito, y lo que falte en la cuenta de la nómina para sus fijos.
+    // Compras con otras tarjetas de crédito, menos lo que quede libre en la cuenta de la nómina tras sus fijos.
     var otras = deudaOtrasTarjetas(state, cargosOtras, separada ? r2((s[nom] || 0) - pendNomina) : 0);
     // El metálico no entra en el reparto (no está en una cuenta).
     var efectivo = 0;

@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var C = HuchaCore, CH = HuchaCharts;
-  var VERSION = '1.19.0';
+  var VERSION = '1.20.0';
   var MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
   var DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   var TIPOS_CUENTA = { diario: 'Día a día', efectivo: 'Día a día', pocket: 'Día a día', ahorro: 'Ahorro e inversión', inversion: 'Ahorro e inversión', pension: 'Ahorro e inversión', credito: 'Tarjetas de crédito' };
@@ -287,6 +287,7 @@
           return '<li><span class="grow sec">− ' + esc(l.nombre) + (ar.cuentaNomina ? ', se paga desde ' + esc(nombreCuenta(ar.cuentaNomina)) : '') +
             '<div class="subline">compras que se cobrarán enteras (sin el aplazado)</div></span><span class="amount num">−' + fmt(l.deuda) + '</span></li>';
         }).join('') +
+        (ar.otras.libre ? '<li><span class="grow sec">+ Libre en ' + esc(nombreCuenta(ar.cuentaNomina)) + '<div class="subline">lo que queda tras sus fijos de este ciclo</div></span><span class="amount num">+' + fmt(ar.otras.libre) + '</span></li>' : '') +
         (ar.otras.falta ? '<li><span class="grow sec">− Falta en ' + esc(nombreCuenta(ar.cuentaNomina)) + '<div class="subline">no llega para sus fijos de este ciclo</div></span><span class="amount num">−' + fmt(ar.otras.falta) + '</span></li>' : '') +
         (ar.pendientes ? '<li><span class="grow sec">− Fijos que aún saldrán de ' + esc(nombreCuenta(ar.cuenta)) + '</span><span class="amount num">' + (ar.pendientes > 0 ? '−' : '+') + fmt(Math.abs(ar.pendientes)) + '</span></li>' : '') +
         (ar.debes ? '<li><span class="grow sec">− Lo que debes a otras personas</span><span class="amount num">−' + fmt(ar.debes) + '</span></li>' : '') +
@@ -1136,6 +1137,7 @@
       '<li><span class="grow sec">' + sobN + ' antes de cobrar</span><span class="amount num">' + fmt(prop.enDiaria) + '</span></li>' +
       (prop.deudaTarjeta ? '<li><span class="grow sec">− Se queda para la ' + tarN + ' (se cobra el día 1)</span><span class="amount num">−' + fmt(prop.deudaTarjeta) + '</span></li>' : '') +
       (prop.otrasTarjetas.total ? '<li><span class="grow sec">− Compras con ' + esc(prop.otrasTarjetas.lineas.map(function (l) { return l.nombre; }).join(', ')) + '<div class="subline">se quedan en ' + esc(nombreCuenta(nom.cuenta)) + ' para pagarlas</div></span><span class="amount num">−' + fmt(prop.otrasTarjetas.total) + '</span></li>' : '') +
+      (prop.otrasTarjetas.libre ? '<li><span class="grow sec">+ Libre en ' + esc(nombreCuenta(nom.cuenta)) + '<div class="subline">lo que había antes de la nómina</div></span><span class="amount num">+' + fmt(prop.otrasTarjetas.libre) + '</span></li>' : '') +
       (prop.otrasTarjetas.falta ? '<li><span class="grow sec">− Lo que faltaba en ' + esc(nombreCuenta(nom.cuenta)) + '</span><span class="amount num">−' + fmt(prop.otrasTarjetas.falta) + '</span></li>' : '') +
       '<li><span class="grow"><b>= Sobrante para ahorrar</b></span><span class="amount num">' + fmt(prop.sobrante) + '</span></li>' +
       '</ul>' +
