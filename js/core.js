@@ -895,7 +895,7 @@ var HuchaCore = (function () {
   return {
     toISO: toISO, parseISO: parseISO, addDays: addDays, addMonths: addMonths, diffDays: diffDays, nextMonthly: nextMonthly,
     r2: r2, num: num, fmt: fmt, uid: uid, redondeo: redondeo, interesDiario: interesDiario,
-    saldos: saldos, patrimonio: patrimonio, ciclos: ciclos, cicloDe: cicloDe, ocurrencias: ocurrencias, siguienteFecha: siguienteFecha,
+    saldos: saldos, patrimonio: patrimonio, ciclos: ciclos, cicloDe: cicloDe, ocurrencias: ocurrencias,
     presupuesto: presupuesto, alertas: alertas, pendientesCobro: pendientesCobro, propuestaNomina: propuestaNomina,
     enCicloMov: enCicloMov, gastoPorDia: gastoPorDia, repartoCiclos: repartoCiclos, fijosAnteriores: fijosAnteriores, REDONDEOS: REDONDEOS, ahorroReal: ahorroReal, deudas: deudas, totalMeDeben: totalMeDeben, personasConocidas: personasConocidas, clavePersona: clavePersona, SIN_ASIGNAR: SIN_ASIGNAR,
     procesarAutomaticos: procesarAutomaticos, aplicarOps: aplicarOps, estadisticas: estadisticas,
