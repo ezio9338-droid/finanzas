@@ -3,6 +3,8 @@
   'use strict';
   var C = HuchaCore, CH = HuchaCharts;
   var VERSION = '1.21.0';
+  // Número de actualización: el ?v= con el que se ha cargado este archivo (el mismo que la caché sin conexión).
+  var BUILD = (function () { var sc = document.querySelector('script[src*="js/app.js"]'), m = sc && /[?&]v=(\d+)/.exec(sc.getAttribute('src')); return m ? m[1] : ''; })();
   var MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
   var DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   var TIPOS_CUENTA = { diario: 'Día a día', efectivo: 'Día a día', pocket: 'Día a día', ahorro: 'Ahorro e inversión', inversion: 'Ahorro e inversión', pension: 'Ahorro e inversión', credito: 'Tarjetas de crédito' };
@@ -773,7 +775,7 @@
       '<button class="btn block" data-act="exportar">Descargar copia de seguridad (JSON)</button>' +
       '<button class="btn block danger" data-act="reset">Desconectar y borrar datos de este dispositivo</button></div>' +
       '<button class="btn block" data-act="actualizar-app" style="margin-top:8px">Buscar actualización</button>' +
-      '<p class="small muted">Hucha ' + VERSION + ' · Tus datos viven en tu hoja de Google y, cifrados, en este dispositivo.</p></div>';
+      '<p class="small muted">Hucha ' + VERSION + (BUILD ? ' (v' + BUILD + ')' : '') + ' · Tus datos viven en tu hoja de Google y, cifrados, en este dispositivo.</p></div>';
     return h;
   }
   function campoNum(k, label, v) {
