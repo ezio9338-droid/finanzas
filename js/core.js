@@ -435,6 +435,24 @@ var HuchaCore = (function () {
     var lib = r2(num(libre));
     return { total: total, lineas: lineas, libre: r2(Math.max(0, lib)), falta: r2(Math.max(0, -lib)), neto: r2(total - lib) };
   }
+  /**
+   * Compras sin pagar de una tarjeta hechas antes de `antesDe` (las del ciclo anterior, que se reservaron
+   * al cobrar la nómina): compras − devoluciones − pagos que no son una cuota fija.
+   */
+  function comprasSinPagar(state, tarjeta, antesDe) {
+    var c = (state.cuentas || []).filter(function (x) { return x.id === tarjeta; })[0] || {}, fijos = {}, d = 0;
+    (state.fijos || []).forEach(function (f) { fijos[f.id] = f; });
+    (state.movimientos || []).forEach(function (m) {
+      var imp = num(m.importe);
+      if (m.tipo === 'gasto' && m.cuenta === tarjeta) { if ((!c.fechaInicial || m.fecha >= c.fechaInicial) && m.fecha < antesDe) d += imp; }
+      else if (m.tipo === 'ingreso' && m.cuenta === tarjeta) d -= imp;
+      else if (m.tipo === 'transferencia' && m.destino === tarjeta) {
+        var f = m.origen && m.origen.indexOf('fijo:') === 0 ? fijos[m.origen.slice(5)] : null;
+        if (!f || f.modo === 'liquidar') d -= imp;
+      }
+    });
+    return r2(Math.max(0, d));
+  }
   function esCreditoId(state, id) { return (state.cuentas || []).some(function (c) { return c.id === id && c.tipo === 'credito'; }); }
 
   // ---------- Asistente de nómina ----------
@@ -531,6 +549,26 @@ var HuchaCore = (function () {
         pendiente = true;
       }
     }
+
+    // Cobro de las compras de otras tarjetas (p. ej. la del banco de la nómina): se apunta el mismo día
+    // que su cuota fija, con las compras del ciclo anterior que aún no se han pagado.
+    var tarjS = (state.config || {}).tarjetaSobrante, fijosId = {}, desdeCobro = addDays(hoy, -40);
+    (state.fijos || []).forEach(function (f) { fijosId[f.id] = f; });
+    (state.movimientos || []).slice().forEach(function (m) {
+      if (m.tipo !== 'transferencia' || !m.origen || m.origen.indexOf('fijo:') !== 0 || m.fecha < desdeCobro || m.fecha > hoy) return;
+      var f = fijosId[m.origen.slice(5)];
+      if (!f || f.modo === 'liquidar' || f.destino !== m.destino || m.destino === tarjS || !esCreditoId(state, m.destino)) return;
+      var id = m.id + '-compras';
+      if (ids[id]) return;
+      var imp = comprasSinPagar(state, m.destino, cicloDe(state, m.fecha, hoy).inicio);
+      if (!(imp > 0)) return;
+      var tc = (state.cuentas || []).filter(function (c) { return c.id === m.destino; })[0] || {};
+      add({
+        id: id, fecha: m.fecha, tipo: 'transferencia', importe: imp, cuenta: m.cuenta, destino: m.destino,
+        cat: '', sub: '', nota: 'Compras ' + (tc.nombre || 'tarjeta'), miParte: '', nomina: false,
+        reembolso: false, vinculado: '', origen: 'compras', act: Date.now() + 2
+      });
+    });
 
     (state.cuentas || []).forEach(function (c) {
       var tae = num(c.tae);

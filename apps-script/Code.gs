@@ -262,7 +262,7 @@ function resumenSeguridad() {
   return { fallos7d: sem.length, ultimo: sem.length ? sem[sem.length - 1] : null };
 }
 
-var RE_ID = /^[A-Za-z0-9_-]{1,80}$/, RE_FECHA = /^\d{4}-\d{2}-\d{2}$/, RE_ORIGEN = /^(manual|redondeo|interes|fijo:[A-Za-z0-9_-]{1,60})$/;
+var RE_ID = /^[A-Za-z0-9_-]{1,80}$/, RE_FECHA = /^\d{4}-\d{2}-\d{2}$/, RE_ORIGEN = /^(manual|redondeo|interes|compras|fijo:[A-Za-z0-9_-]{1,60})$/;
 
 function invalida() { return new Error('PETICION_INVALIDA'); }
 function vTexto(v, max) { v = v === null || v === undefined ? '' : String(v); if (v.length > max) throw invalida(); return v; }
