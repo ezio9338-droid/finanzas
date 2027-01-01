@@ -1049,26 +1049,6 @@
     if (mov.tipo === 'gasto' && f.debito && c && c.redondeoA) {
       ops.push({ op: 'mov', mov: { id: id + '-r', fecha: mov.fecha, tipo: 'transferencia', importe: C.redondeo(imp), cuenta: mov.cuenta, destino: c.redondeoA, cat: '', sub: '', nota: 'Redondeo', miParte: '', nomina: false, reembolso: false, vinculado: id, origen: 'redondeo', act: Date.now() } });
     } else if (teniaRed) ops.push({ op: 'borrar', id: id + '-r' });
-    // Cargo automático de un fijo con otra fecha (p. ej. el gimnasio se cobró más tarde): ¿se mueven los siguientes?
-    var fid = orig.origen && orig.origen.indexOf('fijo:') === 0 ? orig.origen.slice(5) : '';
-    var fj = fid && (V.fijos || []).filter(function (x) { return x.id === fid; })[0];
-    if (fj && orig.fecha && mov.fecha !== orig.fecha && id === 'f-' + fid + '-' + orig.fecha && fj.activo !== false &&
-      fj.proxima === C.siguienteFecha(fj, orig.fecha)) {
-      var fn = Object.assign({}, fj);
-      if (fn.frecuencia === 'mensual') fn.dia = C.parseISO(mov.fecha).getUTCDate();
-      fn.proxima = C.siguienteFecha(fn, mov.fecha);
-      var cada = fj.frecuencia === 'dias' ? 'cada ' + (+fj.cada || 28) + ' días desde el ' + fCorta(mov.fecha)
-        : fj.frecuencia === 'anual' ? 'cada año desde el ' + fCorta(mov.fecha) : 'el día ' + fn.dia + ' de cada mes';
-      if (confirm('¿Mover también los siguientes cargos de «' + fj.concepto + '»?\n\n' +
-        'Aceptar → el próximo será el ' + fCorta(fn.proxima) + ' y seguirán ' + cada + '.\n' +
-        'Cancelar → solo cambia este; el próximo sigue el ' + fCorta(fj.proxima) + '.')) {
-        ops.push({ op: 'fijo', fijo: fn });
-        // Los traspasos que se apuntaron con el cargo (reposición, cobro de compras) van el mismo día
-        V.movimientos.forEach(function (m) {
-          if (m.id === id + '-repone' || m.id === id + '-compras') ops.push({ op: 'mov', mov: Object.assign({}, m, { fecha: mov.fecha }) });
-        });
-      }
-    }
     var esNuevaNomina = mov.nomina && !orig.nomina;
     cerrarHoja();
     commit(ops);
